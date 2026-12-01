@@ -5,6 +5,72 @@ import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
+from threading import Timer
+
+
+def check_windows_tree(core, cli, work, env):
+    import ctypes
+    from ctypes import wintypes
+
+    api = ctypes.WinDLL("kernel32", use_last_error=True)
+    api.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    api.OpenProcess.restype = wintypes.HANDLE
+    api.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    api.WaitForSingleObject.restype = wintypes.DWORD
+    api.CloseHandle.argtypes = [wintypes.HANDLE]
+    api.CloseHandle.restype = wintypes.BOOL
+    run_id = "os-job-fixture"
+    cases = (("tree_cancel", "canceled"), ("tree_deadline", "timed_out"),
+             ("wrong_id", "unknown"), ("owner_exited", None))
+    for scenario, expected in cases:
+        data = {"run_id": run_id, "case": "tree_deadline" if scenario == "tree_deadline" else "tree_cancel"}
+        command = [core, "run-fixture", "--controlled-stdin", "--events", "ndjson"]
+        with subprocess.Popen(command, cwd=work, env=env, stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
+            watchdog = Timer(12, process.kill)
+            watchdog.start()
+            handles = []
+            try:
+                process.stdin.write(json.dumps(data).encode() + b"\n")
+                process.stdin.flush()
+                first = process.stdout.readline()
+                started = json.loads(first)
+                ids = started["fixture_member_ids"]
+                if started["fixture_active_members"] != 2 or len(set(ids)) != 2:
+                    raise ValueError("expected two live members")
+                for pid in ids:
+                    handle = api.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE only
+                    if not handle:
+                        raise ctypes.WinError(ctypes.get_last_error())
+                    handles.append(handle)
+                    if api.WaitForSingleObject(handle, 0) != 258:  # WAIT_TIMEOUT: still alive
+                        raise ValueError("fixture already stopped before the request")
+                control = None
+                if scenario == "owner_exited":
+                    process.kill()
+                elif scenario != "tree_deadline":
+                    target = "other" if scenario == "wrong_id" else run_id
+                    control = json.dumps({"run_id": target, "control": "cancel"}).encode() + b"\n"
+                tail, stderr = process.communicate(control, timeout=8)
+                if any(api.WaitForSingleObject(handle, 2000) != 0 for handle in handles):
+                    raise ValueError("an observed fixture process survived")
+                if expected is not None:
+                    terminal = json.loads(tail)
+                    if (terminal["outcome"] != expected or terminal["fixture_active_members"] != 0
+                            or terminal["fixture_pipes_drained"] is not True or stderr or process.returncode != 1):
+                        raise ValueError("Core tree outcome or teardown evidence mismatch")
+                elif tail or process.returncode == 0:
+                    raise ValueError("abandoned run produced a terminal receipt")
+                interpreted = subprocess.run([cli, "provider", "inspect-core-receipt", run_id], cwd=work,
+                                             env=env, input=first + tail, capture_output=True, timeout=5)
+                if interpreted.returncode != 1 or (json.loads(interpreted.stdout) if interpreted.stdout else None) != (
+                        {"outcome": expected} if expected else None):
+                    raise ValueError("CLI tree receipt mismatch")
+                print(f"{scenario}: 2 live process handles, both exited; {expected or 'incomplete receipt'}")
+            finally:
+                watchdog.cancel()
+                for handle in handles:
+                    api.CloseHandle(handle)
 
 
 def check(core, cli, default_core, work):
@@ -65,6 +131,8 @@ def check(core, cli, default_core, work):
         held = invoke([binary, "run", "--request-stdin", "--events", "ndjson"], request, 1)
         expect(json.loads(held.stdout)["error"] == "billing_unverified", "live execution gate changed")
     print("Default build, live execution gates and rejected requests/receipts passed.")
+    if os.name == "nt":
+        check_windows_tree(core, cli, work, env)
 
 
 if __name__ == "__main__":

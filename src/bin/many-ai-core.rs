@@ -37,6 +37,8 @@ fn from_stdin<T: serde::de::DeserializeOwned>() -> Result<T, &'static str> {
 
 fn execute(args: &[&str]) -> Result<Value, &'static str> {
     match args {
+        #[cfg(all(feature = "fixture-provider", windows))]
+        ["run-fixture", "--controlled-stdin", "--events", "ndjson"] => fixture::run_controlled(),
         #[cfg(feature = "fixture-provider")]
         ["run-fixture", "--request-stdin", "--events", "ndjson"] => {
             let request: fixture::FixtureRequest = from_stdin()?;
@@ -113,6 +115,11 @@ fn main() -> ExitCode {
     #[cfg(feature = "fixture-provider")]
     if let ["internal-fixture-provider", scenario] = args.as_slice() {
         return fixture::serve(scenario);
+    }
+    #[cfg(all(feature = "fixture-provider", windows))]
+    if args.as_slice() == ["internal-fixture-grandchild"] {
+        std::thread::sleep(std::time::Duration::from_secs(10));
+        return ExitCode::SUCCESS;
     }
     match execute(&args) {
         Ok(out) => {

@@ -47,7 +47,7 @@ The opt-in Cargo feature `fixture-provider` adds `run-fixture --request-stdin
 for example `{"run_id":"example-001","case":"success"}`. Core starts another
 copy of itself with a cleared environment, writes one fixed user turn over
 stdin, closes the pipe, and classifies the child output and exit status.
-The child has fixed small output and creates no descendants. The deadline
+These six cases have fixed small output and create no descendants. The deadline
 case kills and reaps this child. Other cases cover semantic errors, stderr
 diagnostics, nonzero exits and empty output. The default build excludes the
 fixture commands. Live `run` retains its preflight hold in both builds.
@@ -58,3 +58,16 @@ Pass the resulting executables and the matching CLI binary to
 `python scripts/check-fixture.py --default-core DEFAULT --core FIXTURE --cli CLI`.
 The check sends Core's exact NDJSON bytes to the CLI receipt reader and checks
 both exit codes. It uses a temporary home and passes no provider credentials.
+
+On Windows the fixture build also supports `run-fixture --controlled-stdin
+--events ndjson`. Each input frame is one JSON line. Start with
+`{"run_id":"example-001","case":"tree_cancel"}`. Core creates a suspended worker,
+assigns it to a kill-on-close Job Object, then resumes it. The worker starts
+one fixed sleeping grandchild. A start event identifies both live Job members.
+Write `{"run_id":"example-001","control":"cancel"}` to request cancellation or
+select `tree_deadline` in the initial frame to test the deadline. Core checks the
+Job count reaches zero and drains both pipes before reporting the terminal event.
+The Windows acceptance script independently opens both process handles before
+the stop, observes both handles signaled afterwards and checks the CLI receipt.
+It also tests an incorrect cancel ID and termination of the owning Core process.
+These measurements apply only to the compiled-in Windows fixture.
