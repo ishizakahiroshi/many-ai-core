@@ -13,3 +13,11 @@ owns the process, credential isolation, billing limits, and authorization.
 `9ffaa297ba9cf5dd8176280de19ceeb6d8ffc14c`, under the included MIT license.
 Its former public API is retained by the CLI consumer. The capture adapter
 follows [the official JSON envelope](https://antigravity.google/docs/cli/headless/).
+
+The `providers` result also lists the seven existing CLI manifests from the same
+commit. Their declarative data identifies migration work and cannot authorize
+Core execution. `preflight --request-stdin` accepts a request and non-secret
+observations (`src/preflight.rs`) from a trusted caller. It reports stale or
+wrong profiles, unknown or alternate billing, missing bounds, and quota. Even
+a consistent observation remains on hold pending host acceptance. Its proposed
+arguments use the official unmodified CLI with a one-turn stream on stdin.

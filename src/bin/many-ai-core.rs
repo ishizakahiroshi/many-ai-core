@@ -5,6 +5,12 @@ use std::io::{self, Read};
 use std::process::ExitCode;
 
 #[derive(Deserialize)]
+struct PreflightInput {
+    request: Request,
+    evidence: core::preflight::HostEvidence,
+}
+
+#[derive(Deserialize)]
 struct Capture {
     protocol_version: u32,
     run_id: String,
@@ -27,11 +33,26 @@ fn from_stdin<T: serde::de::DeserializeOwned>() -> Result<T, &'static str> {
 
 fn execute(args: &[&str]) -> Result<Value, &'static str> {
     match args {
+        ["preflight", "--request-stdin"] => {
+            let input: PreflightInput = from_stdin()?;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|_| "clock_unavailable")?
+                .as_millis()
+                .try_into()
+                .map_err(|_| "clock_unavailable")?;
+            serde_json::to_value(core::preflight::preflight(
+                &input.request,
+                &input.evidence,
+                now,
+            )?)
+            .map_err(|_| "protocol_error")
+        }
         ["version", "--json"] => {
             Ok(json!({"protocol_version":core::PROTOCOL,"version":env!("CARGO_PKG_VERSION")}))
         }
         ["providers", "--json"] => {
-            Ok(json!({"protocol_version":core::PROTOCOL,"providers":[core::descriptor()]}))
+            Ok(json!({"protocol_version":core::PROTOCOL,"providers":core::registry::providers()?}))
         }
         ["doctor", "--json"] => Ok(
             json!({"protocol_version":core::PROTOCOL,"state":"unknown","source":"no_accepted_host"}),

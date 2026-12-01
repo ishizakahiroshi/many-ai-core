@@ -1,5 +1,7 @@
 //! Portable protocol and bounded stdout framing. All host authorization stays with the caller.
 pub mod framing;
+pub mod preflight;
+pub mod registry;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
