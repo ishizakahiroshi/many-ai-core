@@ -39,3 +39,22 @@ identity, sequence and terminal outcome. The CLI consumer exposes the same
 reader as `many-ai-cli provider inspect-core-receipt ID`. The picker only
 accepts the terminal-only subset for its trusted fixture. Pass both checkout
 paths to `scripts/check-consumer.py --cli CLI --iris IRIS` to check all copies.
+
+## Offline process acceptance
+
+The opt-in Cargo feature `fixture-provider` adds `run-fixture --request-stdin
+--events ndjson`. It accepts only a run ID and one of six synthetic cases,
+for example `{"run_id":"example-001","case":"success"}`. Core starts another
+copy of itself with a cleared environment, writes one fixed user turn over
+stdin, closes the pipe, and classifies the child output and exit status.
+The child has fixed small output and creates no descendants. The deadline
+case kills and reaps this child. Other cases cover semantic errors, stderr
+diagnostics, nonzero exits and empty output. The default build excludes the
+fixture commands. Live `run` retains its preflight hold in both builds.
+
+Build one Core binary with `cargo build --locked` and another in a separate
+target directory with `cargo build --locked --features fixture-provider`.
+Pass the resulting executables and the matching CLI binary to
+`python scripts/check-fixture.py --default-core DEFAULT --core FIXTURE --cli CLI`.
+The check sends Core's exact NDJSON bytes to the CLI receipt reader and checks
+both exit codes. It uses a temporary home and passes no provider credentials.

@@ -4,6 +4,10 @@ use serde_json::{Value, json};
 use std::io::{self, Read};
 use std::process::ExitCode;
 
+#[cfg(feature = "fixture-provider")]
+#[path = "fixture/process.rs"]
+mod fixture;
+
 #[derive(Deserialize)]
 struct PreflightInput {
     request: Request,
@@ -33,6 +37,11 @@ fn from_stdin<T: serde::de::DeserializeOwned>() -> Result<T, &'static str> {
 
 fn execute(args: &[&str]) -> Result<Value, &'static str> {
     match args {
+        #[cfg(feature = "fixture-provider")]
+        ["run-fixture", "--request-stdin", "--events", "ndjson"] => {
+            let request: fixture::FixtureRequest = from_stdin()?;
+            serde_json::to_value(fixture::run(&request)?).map_err(|_| "protocol_error")
+        }
         ["inspect-receipt", "--run-id", id] => {
             let mut text = String::new();
             io::stdin()
@@ -101,6 +110,10 @@ fn execute(args: &[&str]) -> Result<Value, &'static str> {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    #[cfg(feature = "fixture-provider")]
+    if let ["internal-fixture-provider", scenario] = args.as_slice() {
+        return fixture::serve(scenario);
+    }
     match execute(&args) {
         Ok(out) => {
             println!("{out}");
