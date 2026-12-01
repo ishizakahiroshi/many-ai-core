@@ -1,0 +1,89 @@
+use many_ai_core::{self as core, Request};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::io::{self, Read};
+use std::process::ExitCode;
+
+#[derive(Deserialize)]
+struct Capture {
+    protocol_version: u32,
+    run_id: String,
+    exit_code: Option<i32>,
+    stderr_empty: bool,
+    result: Option<Value>,
+}
+
+fn from_stdin<T: serde::de::DeserializeOwned>() -> Result<T, &'static str> {
+    let mut bytes = Vec::new();
+    io::stdin()
+        .take((core::INPUT_LIMIT + 1) as u64)
+        .read_to_end(&mut bytes)
+        .map_err(|_| "input_error")?;
+    if bytes.len() > core::INPUT_LIMIT {
+        return Err("input_too_large");
+    }
+    serde_json::from_slice(&bytes).map_err(|_| "invalid_request")
+}
+
+fn execute(args: &[&str]) -> Result<Value, &'static str> {
+    match args {
+        ["version", "--json"] => {
+            Ok(json!({"protocol_version":core::PROTOCOL,"version":env!("CARGO_PKG_VERSION")}))
+        }
+        ["providers", "--json"] => {
+            Ok(json!({"protocol_version":core::PROTOCOL,"providers":[core::descriptor()]}))
+        }
+        ["doctor", "--json"] => Ok(
+            json!({"protocol_version":core::PROTOCOL,"state":"unknown","source":"no_accepted_host"}),
+        ),
+        [
+            query @ ("models" | "usage"),
+            "--provider",
+            "antigravity",
+            "--json",
+        ] => Ok(
+            json!({"protocol_version":core::PROTOCOL,"query":query,"state":"unknown","observed_at":null,"source":"no_probe"}),
+        ),
+        ["run", "--request-stdin", "--events", "ndjson"] => {
+            let req: Request = from_stdin()?;
+            serde_json::to_value(core::run(&req)?).map_err(|_| "protocol_error")
+        }
+        ["classify-capture", "--request-stdin"] => {
+            let req: Capture = from_stdin()?;
+            if req.protocol_version != u32::from(core::PROTOCOL) {
+                return Err("protocol_mismatch");
+            }
+            serde_json::to_value(core::classify_capture(
+                &req.run_id,
+                req.exit_code,
+                req.stderr_empty,
+                req.result.as_ref(),
+            )?)
+            .map_err(|_| "protocol_error")
+        }
+        _ => Err("unsupported_command"),
+    }
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    match execute(&args) {
+        Ok(out) => {
+            println!("{out}");
+            if out
+                .get("outcome")
+                .and_then(Value::as_str)
+                .is_some_and(|outcome| outcome != "success")
+            {
+                ExitCode::from(1)
+            } else {
+                ExitCode::SUCCESS
+            }
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::from(2)
+        }
+    }
+}
