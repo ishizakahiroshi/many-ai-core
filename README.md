@@ -40,6 +40,31 @@ refreshes these files and the revision, then checks them. It requires no network
 or Cargo path outside the building repository. A published crate could replace
 this pinned source once its release and consumer migration are approved.
 
+### Existing provider launch paths
+
+The registry and interactive wrapper use the pinned launch and session modules
+for executable candidates, argument order, model and effort options, profile
+validation, and supported history and ACP conventions. The consumer resolves
+executables, owns the PTY and manages account access. OpenCode permission
+documents are constructed in Core. The wrapper owns filesystem locking,
+recovery and conflict handling.
+
+For Claude print workers, `claude-launch-plan --request-stdin` takes a v1
+object with `billing: "explicit_api_key"`, `output_format` (`json` or
+`stream-json`) and `permission_mode` (`default`, `acceptEdits` or `plan`).
+Include `protocol_version: 1`. The result supplies argv and environment
+variable names. Keep the actual credential, prompt, cwd, attachments and
+tool-denial paths in the host. The `claude-result-status` command accepts
+structural evidence about the terminal record and returns its classification.
+Use the host's evidence of completed work before marking a task done.
+
+The CLI compiles the pinned Rust source. The picker can opt in to the same
+contract by setting `LOCAL_WORKER_CLAUDE_PLANNER=core` with a fixed Core
+binary path and SHA-256. Install the binary at an owner-controlled path.
+After pending work has stopped, select the previous accepted binary and digest
+together or select the picker's legacy planner. A planner or checksum failure
+stops that job.
+
 `pipe-plan --request-stdin` describes stdin, stdout, stderr, environment and
 process containment requirements without starting a command or echoing the
 prompt. `write_turn` uses one official JSON user event. A host adapter must

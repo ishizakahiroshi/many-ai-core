@@ -22,7 +22,15 @@ def blob(repo, revision, name):
 
 
 def contract_files():
-    files = [(CONTRACT, VENDORED)]
+    files = [
+        (CONTRACT, VENDORED),
+        ("src/provider_launch.rs", "rust/src/core_provider_launch.rs"),
+        ("src/provider_session.rs", "rust/src/core_provider_session.rs"),
+        ("src/provider_usage.rs", "rust/src/core_provider_usage.rs"),
+        ("src/claude_launch.rs", "rust/src/core_claude_launch.rs"),
+        ("src/opencode_overlay.rs", "rust/src/wrapper/opencode_overlay.rs"),
+        ("src/windows_resume.rs", "rust/src/process/windows_resume.rs"),
+    ]
     files.extend((f"src/{name}", f"rust/src/bin/core_contract/{name}") for name in ("core_receipt.rs", "stream-v1.json"))
     files.extend((f"manifests/{name}.json", f"{MANIFESTS}/{name}.json") for name in sorted(NAMES))
     return files

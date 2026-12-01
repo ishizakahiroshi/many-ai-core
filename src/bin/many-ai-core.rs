@@ -52,6 +52,16 @@ fn execute(args: &[&str]) -> Result<Value, &'static str> {
                 .map_err(|_| "input_error")?;
             Ok(json!({"outcome": core::core_receipt::outcome(&text, id)?}))
         }
+        ["claude-launch-plan", "--request-stdin"] => {
+            let req: core::claude_launch::PlanRequest = from_stdin()?;
+            serde_json::to_value(core::claude_launch::plan(&req)?).map_err(|_| "protocol_error")
+        }
+        ["claude-result-status", "--request-stdin"] => {
+            let req: core::claude_launch::ResultEvidence = from_stdin()?;
+            Ok(
+                json!({"protocol_version":core::PROTOCOL, "outcome":core::claude_launch::result_status(&req)?}),
+            )
+        }
         ["pipe-plan", "--request-stdin"] => {
             let req: Request = from_stdin()?;
             serde_json::to_value(core::process::pipe_plan(&req)?).map_err(|_| "protocol_error")

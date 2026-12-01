@@ -1,6 +1,8 @@
 //! Portable protocol and bounded stdout framing. All host authorization stays with the caller.
+pub mod claude_launch;
 pub mod core_receipt;
 pub mod framing;
+pub mod opencode_overlay;
 pub mod preflight;
 pub mod process;
 macro_rules! embedded_manifest {
@@ -14,6 +16,9 @@ macro_rules! embedded_manifest {
     };
 }
 pub mod provider_contract;
+pub mod provider_launch;
+pub mod provider_session;
+pub mod provider_usage;
 pub mod registry;
 
 use serde::{Deserialize, Serialize};
