@@ -26,3 +26,16 @@ Run `python scripts/check-consumer.py --cli <many-ai-cli-checkout>` from the
 Core checkout for a static comparison of the maintained files. It checks both
 working copies against the seven Git blobs at the import commit, both registry
 inclusion lists, and the vendored Core framing bytes used by the CLI.
+
+`pipe-plan --request-stdin` describes stdin, stdout, stderr, environment and
+process containment requirements without starting a command or echoing the
+prompt. `write_turn` uses one official JSON user event. A host adapter must
+complete the write, close stdin, read output within the limit and positively
+verify teardown of the entire process tree. Signaling the parent or receiving
+its exit code is insufficient to confirm cancellation or timeout.
+
+`inspect-receipt --run-id ID` checks v1 NDJSON from stdin, including its
+identity, sequence and terminal outcome. The CLI consumer exposes the same
+reader as `many-ai-cli provider inspect-core-receipt ID`. The picker only
+accepts the terminal-only subset for its trusted fixture. Pass both checkout
+paths to `scripts/check-consumer.py --cli CLI --iris IRIS` to check all copies.

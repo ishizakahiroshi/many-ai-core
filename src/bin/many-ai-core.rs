@@ -33,6 +33,18 @@ fn from_stdin<T: serde::de::DeserializeOwned>() -> Result<T, &'static str> {
 
 fn execute(args: &[&str]) -> Result<Value, &'static str> {
     match args {
+        ["inspect-receipt", "--run-id", id] => {
+            let mut text = String::new();
+            io::stdin()
+                .take((core::INPUT_LIMIT + 1) as u64)
+                .read_to_string(&mut text)
+                .map_err(|_| "input_error")?;
+            Ok(json!({"outcome": core::core_receipt::outcome(&text, id)?}))
+        }
+        ["pipe-plan", "--request-stdin"] => {
+            let req: Request = from_stdin()?;
+            serde_json::to_value(core::process::pipe_plan(&req)?).map_err(|_| "protocol_error")
+        }
         ["preflight", "--request-stdin"] => {
             let input: PreflightInput = from_stdin()?;
             let now = std::time::SystemTime::now()
