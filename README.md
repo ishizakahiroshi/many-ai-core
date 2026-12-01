@@ -32,8 +32,9 @@ overlay in `src/provider_contract.rs`. Both products compile that source,
 using their own embedded asset paths. The CLI supplies its historical wire
 decoder and keeps its runtime, layer ordering, custom definitions, distribution
 policy and capability validation. Both its registry and revision history use the
-same overlay function. For standalone builds the CLI vendors Core's Rust source
-and the seven manifests at the Core revision in `rust/assets/provider/core-contract.rev`.
+same overlay function. For standalone builds the CLI pins the catalog, seven
+manifests, receipt reader and event contract to the Core revision recorded in
+`rust/assets/provider/core-contract.rev`.
 From a committed Core checkout, `python scripts/check-consumer.py --cli CLI --sync-cli`
 refreshes these files and the revision, then checks them. It requires no network
 or Cargo path outside the building repository. A published crate could replace
@@ -47,7 +48,10 @@ verify teardown of the entire process tree. Signaling the parent or receiving
 its exit code is insufficient to confirm cancellation or timeout.
 
 `inspect-receipt --run-id ID` checks v1 NDJSON from stdin, including its
-identity, sequence and terminal outcome. The CLI consumer exposes the same
+identity, sequence and terminal outcome. A v1 stream that records a permission
+request or denial can end with a review or failure outcome. A subsequent
+success contradicts that evidence because v1 has no permission-grant event.
+The CLI consumer exposes the same
 reader as `many-ai-cli provider inspect-core-receipt ID`. The picker only
 accepts the terminal-only subset for its trusted fixture. Pass both checkout
 paths to `scripts/check-consumer.py --cli CLI --iris IRIS` to check all copies.

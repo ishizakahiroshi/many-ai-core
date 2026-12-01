@@ -22,8 +22,10 @@ def blob(repo, revision, name):
 
 
 def contract_files():
-    return [(CONTRACT, VENDORED)] + [(f"manifests/{name}.json", f"{MANIFESTS}/{name}.json")
-                                     for name in sorted(NAMES)]
+    files = [(CONTRACT, VENDORED)]
+    files.extend((f"src/{name}", f"rust/src/bin/core_contract/{name}") for name in ("core_receipt.rs", "stream-v1.json"))
+    files.extend((f"manifests/{name}.json", f"{MANIFESTS}/{name}.json") for name in sorted(NAMES))
+    return files
 
 
 def sync(cli, core):
@@ -69,10 +71,6 @@ def check(cli, core, iris=None):
         errors.append("built-in provider catalog drift")
     if canonical((cli / "rust/src/orchestration/core_framing.rs").read_bytes()) != canonical((core / "src/framing.rs").read_bytes()):
         errors.append("framing implementation drift")
-    vendored = cli / "rust/src/bin/core_contract"
-    for filename in ("core_receipt.rs", "stream-v1.json"):
-        if canonical((core / "src" / filename).read_bytes()) != canonical((vendored / filename).read_bytes()):
-            errors.append("CLI receipt contract drift: " + filename)
     if iris is not None and canonical((core / "src/stream-v1.json").read_bytes()) != canonical((iris / "picker/workers/stream-v1.json").read_bytes()):
         errors.append("picker receipt contract drift")
     return errors
@@ -82,7 +80,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, required=True)
     parser.add_argument("--iris", type=Path, help="also check the Iris picker fixture consumer")
-    parser.add_argument("--sync-cli", action="store_true", help="copy the committed Core catalog into a CLI checkout and pin its revision")
+    parser.add_argument("--sync-cli", action="store_true", help="copy the committed Core catalog and receipt reader into a CLI checkout and pin their revision")
     args = parser.parse_args()
     try:
         cli = args.cli.resolve()

@@ -120,6 +120,29 @@ def check(core, cli, default_core, work):
     for data in bad_streams:
         expect(not invoke(consume, data, 1).stdout, "malformed receipt reached stdout")
 
+    # V1 has no grant event. Both readers must retain the permission state
+    # across ordinary progress and distinguish invalid success from valid review.
+    for sequence, outcome, valid in [
+        (["progress"], "success", True),
+        (["permission_requested", "progress"], "success", False),
+        (["permission_denied", "progress"], "success", False),
+        (["permission_requested"], "needs_review", True),
+        (["permission_requested", "permission_denied"], "failed", True),
+    ]:
+        names = ["run_started", *sequence, "run_finished"]
+        events = [{"v": 1, "run_id": run_id, "seq": i, "event": name}
+                  for i, name in enumerate(names, 1)]
+        events[-1]["outcome"] = outcome
+        stream = b"".join(json.dumps(event).encode() + b"\n" for event in events)
+        for reader, invalid_code in [([default_core, "inspect-receipt", "--run-id", run_id], 2), (consume, 1)]:
+            code = (0 if outcome == "success" else 1) if valid else invalid_code
+            result = invoke(reader, stream, code)
+            if valid:
+                expect(json.loads(result.stdout) == {"outcome": outcome}, "permission outcome changed")
+            else:
+                expect(not result.stdout and result.stderr.strip() == b"invalid_output", "expected rejected receipt")
+    print("Both readers passed five permission and outcome cases.")
+
     fixture_request = {"run_id": run_id, "case": "success"}
     for invalid in [{**fixture_request, "executable": "untrusted"}, {**fixture_request, "case": "other"}]:
         expect(not invoke([core, *start], invalid, 2).stdout, "invalid fixture input accepted")
