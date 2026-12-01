@@ -3,6 +3,17 @@ pub mod core_receipt;
 pub mod framing;
 pub mod preflight;
 pub mod process;
+macro_rules! embedded_manifest {
+    ($id:literal) => {
+        include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/manifests/",
+            $id,
+            ".json"
+        ))
+    };
+}
+pub mod provider_contract;
 pub mod registry;
 
 use serde::{Deserialize, Serialize};

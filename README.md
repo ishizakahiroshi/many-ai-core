@@ -24,8 +24,20 @@ arguments use the official unmodified CLI with a one-turn stream on stdin.
 
 Run `python scripts/check-consumer.py --cli <many-ai-cli-checkout>` from the
 Core checkout for a static comparison of the maintained files. It checks both
-working copies against the seven Git blobs at the import commit, both registry
-inclusion lists, and the vendored Core framing bytes used by the CLI.
+working copies against the seven Git blobs at the import commit, the pinned
+shared catalog implementation, and the vendored Core framing bytes used by the CLI.
+
+Core owns the built-in IDs, ordered manifest reader and recursive definition
+overlay in `src/provider_contract.rs`. Both products compile that source,
+using their own embedded asset paths. The CLI supplies its historical wire
+decoder and keeps its runtime, layer ordering, custom definitions, distribution
+policy and capability validation. Both its registry and revision history use the
+same overlay function. For standalone builds the CLI vendors Core's Rust source
+and the seven manifests at the Core revision in `rust/assets/provider/core-contract.rev`.
+From a committed Core checkout, `python scripts/check-consumer.py --cli CLI --sync-cli`
+refreshes these files and the revision, then checks them. It requires no network
+or Cargo path outside the building repository. A published crate could replace
+this pinned source once its release and consumer migration are approved.
 
 `pipe-plan --request-stdin` describes stdin, stdout, stderr, environment and
 process containment requirements without starting a command or echoing the
