@@ -21,3 +21,8 @@ observations (`src/preflight.rs`) from a trusted caller. It reports stale or
 wrong profiles, unknown or alternate billing, missing bounds, and quota. Even
 a consistent observation remains on hold pending host acceptance. Its proposed
 arguments use the official unmodified CLI with a one-turn stream on stdin.
+
+Run `python scripts/check-consumer.py --cli <many-ai-cli-checkout>` from the
+Core checkout for a static comparison of the maintained files. It checks both
+working copies against the seven Git blobs at the import commit, both registry
+inclusion lists, and the vendored Core framing bytes used by the CLI.
