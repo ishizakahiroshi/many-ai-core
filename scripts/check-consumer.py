@@ -24,6 +24,7 @@ def blob(repo, revision, name):
 def contract_files():
     files = [
         (CONTRACT, VENDORED),
+        ("src/framing.rs", "rust/src/orchestration/core_framing.rs"),
         ("src/provider_launch.rs", "rust/src/core_provider_launch.rs"),
         ("src/provider_session.rs", "rust/src/core_provider_session.rs"),
         ("src/provider_usage.rs", "rust/src/core_provider_usage.rs"),
@@ -77,8 +78,6 @@ def check(cli, core, iris=None):
     ids = re.findall(r'"([a-z-]+)"', catalog.group(1)) if catalog else []
     if set(ids) != NAMES or len(ids) != len(NAMES):
         errors.append("built-in provider catalog drift")
-    if canonical((cli / "rust/src/orchestration/core_framing.rs").read_bytes()) != canonical((core / "src/framing.rs").read_bytes()):
-        errors.append("framing implementation drift")
     if iris is not None and canonical((core / "src/stream-v1.json").read_bytes()) != canonical((iris / "picker/workers/stream-v1.json").read_bytes()):
         errors.append("picker receipt contract drift")
     return errors
