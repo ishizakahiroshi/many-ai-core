@@ -71,6 +71,42 @@ fn builtins_retain_candidate_order_and_prompt_placement() {
 }
 
 #[test]
+fn an_argument_prompt_is_never_read_as_an_option() {
+    let providers: Vec<Provider> =
+        provider_contract::embedded(|bytes| serde_json::from_slice(bytes)).unwrap();
+    let by_argument = [
+        "copilot",
+        "cursor-agent",
+        "opencode",
+        "grok",
+        "command-code",
+    ];
+    for provider in &providers {
+        let request = LaunchRequest {
+            prompt: "--help".into(),
+            headless: true,
+            ..Default::default()
+        };
+        let plan = resolve_launch(&provider.id, Some(&provider.launch), "r1", &request).unwrap();
+        let args = plan.args.unwrap_or_default();
+        assert!(!args.iter().any(|arg| arg == "--help"), "{}", provider.id);
+        if by_argument.contains(&provider.id.as_str()) {
+            assert_eq!(
+                args.last().map(String::as_str),
+                Some(" --help"),
+                "{}",
+                provider.id
+            );
+        }
+    }
+    let argv = |prompt: &str| headless_argv(&["-p".into()], "arg", &["tail".into()], prompt);
+    assert_eq!(argv("-"), ["-p", " -", "tail"]);
+    assert_eq!(argv("- item"), ["-p", " - item", "tail"]);
+    assert_eq!(argv("a -b"), ["-p", "a -b", "tail"]);
+    assert_eq!(argv(" -x"), ["-p", " -x", "tail"]);
+}
+
+#[test]
 fn custom_definitions_keep_null_empty_and_invalid_placeholder_behavior() {
     let launch: LaunchDefinition = serde_json::from_value(json!({
         "executable": "first", "executable_candidates": ["other", null],

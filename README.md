@@ -47,7 +47,11 @@ for executable candidates, argument order, model and effort options, profile
 validation, and supported history and ACP conventions. The consumer resolves
 executables, owns the PTY and manages account access. OpenCode permission
 documents are constructed in Core. The wrapper owns filesystem locking,
-recovery and conflict handling.
+recovery and conflict handling. The permission document never loosens an
+existing rule: looser rules, including agent overrides, are raised to the
+requested level, and denied bash patterns are repeated wherever a later rule
+could override them. A prompt passed as an argument that starts with `-` gets
+a leading space, so the provider's CLI cannot read it as an option.
 
 For Claude print workers, `claude-launch-plan --request-stdin` takes a v1
 object with `billing: "explicit_api_key"`, `output_format` (`json` or
