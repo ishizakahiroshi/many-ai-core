@@ -2,8 +2,9 @@
 //!
 //! The overlay never loosens a rule. Every allow/ask/deny value in the global
 //! `permission` block and in each agent (or legacy mode) block is raised to at
-//! least the requested level, and the denied bash patterns are added to every
-//! bash rule set. OpenCode applies the last matching bash pattern and the
+//! least the requested level, and the denied bash patterns are added to the
+//! global bash rules and to every agent (or mode) permission block, since an
+//! agent's rules take precedence. OpenCode applies the last matching bash pattern and the
 //! document is written with sorted keys, so a pattern that sorts after a denied
 //! pattern and is not stricter than its rule set's default is dropped: the
 //! default already gives it that level, and it cannot follow a denied pattern
@@ -114,9 +115,10 @@ pub fn permissions(
                 continue;
             };
             raise(rules, floor, permission);
-            // A bare level or an own bash entry replaces the global bash rules
-            // for this agent, so the denied patterns are repeated there.
-            if !deny.is_empty() && (rules.is_string() || rules.get("bash").is_some()) {
+            // Agent rules take precedence over the global ones, so any agent
+            // block (a bare level, a `*` entry or its own bash rules) could
+            // override the global denials; repeat them in every block.
+            if !deny.is_empty() {
                 let rules = as_rules(rules);
                 let fallback = match rules.get("bash") {
                     Some(Value::String(level)) => Value::String(level.clone()),

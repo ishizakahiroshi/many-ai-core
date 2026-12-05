@@ -81,7 +81,9 @@ fn no_later_bash_rule_can_turn_a_denied_pattern_into_allow() {
                "agent":{"build":{"permission":{"bash":{"*":"allow","git push-x":"allow"}}},
                         "plan":{"permission":{"bash":"allow"}},
                         "review":{"permission":{"edit":"ask","bash":{"zip *":"allow"}}},
-                        "docs":{"permission":{"edit":"allow"}}}}),
+                        "docs":{"permission":{"edit":"allow"}},
+                        "wide":{"permission":{"*":"allow"}},
+                        "plain":{"model":"m"}}}),
         "allow",
         &["git push*"],
     );
@@ -92,7 +94,9 @@ fn no_later_bash_rule_can_turn_a_denied_pattern_into_allow() {
                "agent":{"build":{"permission":{"bash":{"*":"allow","git push*":"deny"}}},
                         "plan":{"permission":{"bash":{"*":"allow","git push*":"deny"}}},
                         "review":{"permission":{"edit":"ask","bash":{"git push*":"deny"}}},
-                        "docs":{"permission":{"edit":"allow"}}}})
+                        "docs":{"permission":{"edit":"allow","bash":{"git push*":"deny"}}},
+                        "wide":{"permission":{"*":"allow","bash":{"git push*":"deny"}}},
+                        "plain":{"model":"m"}}})
     );
 }
 
