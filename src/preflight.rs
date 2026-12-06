@@ -95,7 +95,7 @@ pub fn preflight(
             "--output-format",
             "stream-json",
             "--mode",
-            "default",
+            "plan",
             "--sandbox",
         ],
         prompt_transport: "stdin_user_event",
