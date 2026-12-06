@@ -6,6 +6,12 @@ use serde::{Deserialize, Serialize};
 #[derive(Deserialize)]
 pub struct HostEvidence {
     profile: String,
+    /// Binding of the grant to one host, OS user and project directory. Absent or
+    /// different values never inherit a grant observed elsewhere.
+    host: Option<String>,
+    os_user: Option<String>,
+    project_cwd: Option<String>,
+    execution_permitted: Option<bool>,
     observed_at_ms: u64,
     expires_at_ms: u64,
     auth: Option<String>,
@@ -15,6 +21,10 @@ pub struct HostEvidence {
     custom_endpoint: Option<bool>,
     bounded: Option<bool>,
     process_tree_contained: Option<bool>,
+    /// A wall-clock limit is enforced by the host, not merely requested.
+    timeout_enforced: Option<bool>,
+    /// The model is pinned by the host; an unspecified default is not a grant.
+    model_pinned: Option<bool>,
     quota_available: Option<bool>,
 }
 
@@ -25,6 +35,10 @@ pub struct Preflight {
     pub executable: &'static str,
     pub args: &'static [&'static str],
     pub prompt_transport: &'static str,
+}
+
+fn bound(value: Option<&str>) -> bool {
+    value.is_some_and(|text| !text.trim().is_empty() && text.len() <= 96)
 }
 
 pub fn preflight(
@@ -39,6 +53,13 @@ pub fn preflight(
         || now_ms - evidence.observed_at_ms > 900_000
     {
         "stale_or_wrong_profile"
+    } else if !bound(evidence.host.as_deref())
+        || !bound(evidence.os_user.as_deref())
+        || evidence.execution_permitted != Some(true)
+    {
+        "execution_binding_missing"
+    } else if evidence.project_cwd.as_deref() != Some(request.cwd.as_str()) {
+        "project_mismatch"
     } else if evidence.auth.as_deref() != Some("oauth-personal") {
         "auth_required"
     } else if matches!(evidence.billing.as_deref(), Some("api_key" | "adc"))
@@ -53,7 +74,11 @@ pub fn preflight(
         || evidence.custom_endpoint != Some(false)
     {
         "billing_unverified"
-    } else if evidence.bounded != Some(true) || evidence.process_tree_contained != Some(true) {
+    } else if evidence.bounded != Some(true)
+        || evidence.process_tree_contained != Some(true)
+        || evidence.timeout_enforced != Some(true)
+        || evidence.model_pinned != Some(true)
+    {
         "unsupported_permission"
     } else if evidence.quota_available != Some(true) {
         "quota_unavailable"
