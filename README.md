@@ -18,7 +18,8 @@ The `providers` result also lists the seven existing CLI manifests from the same
 commit. Their declarative data identifies migration work and cannot authorize
 Core execution. `preflight --request-stdin` accepts a request and non-secret
 observations (`src/preflight.rs`) from a trusted caller. It reports stale or
-wrong profiles, unknown or alternate billing, missing bounds, and quota. Even
+wrong profiles, a grant not bound to this host, OS user and project directory,
+unknown or alternate billing, a missing time limit or pinned model, and quota. Even
 a consistent observation remains on hold pending host acceptance. Its proposed
 arguments use the official unmodified CLI with a one-turn stream on stdin.
 
