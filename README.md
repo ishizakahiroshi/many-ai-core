@@ -4,6 +4,26 @@ This local candidate exposes protocol v1 for provider availability and outcome
 classification. The CLI and library share the implementation. The host still
 owns the process, credential isolation, billing limits, and authorization.
 
+## Build and run
+
+Rust 1.90.0 is pinned in `rust-toolchain.toml` (`Cargo.toml` declares
+`rust-version = "1.90"`). With rustup, running cargo inside the checkout selects
+that toolchain and adds `rustfmt` and `clippy`. Linking also needs a system C
+linker (`cc`), as usual for Rust on Linux.
+
+```sh
+cargo build
+cargo run -- version --json
+cargo run -- classify-capture --request-stdin < fixtures/capture.json
+cargo test
+```
+
+`version --json` prints `{"protocol_version":1,"version":"0.1.0"}`. The
+`classify-capture` example prints one terminal v1 event with the same fields
+and values as `fixtures/capture.expected.ndjson` (key order may differ) and
+exits 0. The binary is `target/debug/many-ai-core`. It exits 1 for a
+non-success outcome and 2 for an error reported on stderr.
+
 - `version --json`, `providers --json`, `doctor --json` inspect capabilities without starting any provider.
 - `models --provider antigravity --json` and `usage --provider antigravity --json` return the explicitly unknown state until a supported probe is accepted.
 - `run --request-stdin --events ndjson` validates a v1 request and returns a terminal review result for a host awaiting billing/permission acceptance. No live provider adapter is enabled.
