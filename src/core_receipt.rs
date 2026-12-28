@@ -19,7 +19,7 @@ struct Event<'a> {
     run_id: &'a str,
     event: &'a str,
     outcome: Option<&'a str>,
-    error: Option<&'a str>,
+    error: Option<String>,
 }
 
 pub fn outcome<'a>(stream: &'a str, expected_id: &str) -> Result<&'a str, &'static str> {

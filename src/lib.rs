@@ -133,9 +133,6 @@ pub fn classify_capture<'a>(
     let Some(result) = envelope else {
         return Ok(terminal(run_id, "unknown", Some("output_lost")));
     };
-    if !stderr_empty {
-        return Ok(terminal(run_id, "needs_review", Some("diagnostic_present")));
-    }
     let status = result.get("status").and_then(Value::as_str);
     let reply = result.get("response").and_then(Value::as_str);
     let has_error = result
@@ -143,6 +140,9 @@ pub fn classify_capture<'a>(
         .is_some_and(|error| !error.is_null() && error.as_str() != Some(""));
     if status == Some("ERROR") || has_error {
         return Ok(terminal(run_id, "failed", Some("provider_failed")));
+    }
+    if !stderr_empty {
+        return Ok(terminal(run_id, "needs_review", Some("diagnostic_present")));
     }
     if status != Some("SUCCESS") || reply.is_none_or(|text| text.trim().is_empty()) {
         return Ok(terminal(run_id, "unknown", Some("invalid_output")));
@@ -175,5 +175,25 @@ mod tests {
                 expected
             );
         }
+    }
+
+    #[test]
+    fn diagnostics_do_not_mask_provider_errors() {
+        for result in [
+            json!({"status":"ERROR","response":"fixture answer"}),
+            json!({"status":"SUCCESS","response":"fixture answer","error":"fixture error"}),
+        ] {
+            assert_eq!(
+                classify_capture("example", Some(0), false, Some(&result)).unwrap(),
+                terminal("example", "failed", Some("provider_failed"))
+            );
+        }
+    }
+
+    #[test]
+    fn failed_receipt_round_trips_escaped_error_text() {
+        let failed = terminal("example", "failed", Some("fixture \"error\"\n"));
+        let stream = serde_json::to_string(&failed).unwrap();
+        assert_eq!(core_receipt::outcome(&stream, "example"), Ok("failed"));
     }
 }
